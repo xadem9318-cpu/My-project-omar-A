@@ -217,4 +217,5 @@
     <string name="push_system_notifications_label">إرسال إشعارات النظام</string>
     <string name="update_section_header">تحديث التطبيق</string>
     <string name="update_check_for_updates">التحقق من وجود تحديثات</string>
+    <string name="gemini_configure_button">إعداد Gemini API</string>
 </resources>

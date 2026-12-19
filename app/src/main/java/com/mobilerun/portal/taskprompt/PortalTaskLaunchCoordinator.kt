@@ -3,6 +3,9 @@ package com.mobilerun.portal.taskprompt
 import android.content.Context
 import com.mobilerun.portal.R
 import com.mobilerun.portal.config.ConfigManager
+import com.mobilerun.portal.api.GeminiApiClient
+import com.mobilerun.portal.security.GeminiKeyStore
+import java.util.concurrent.Executors
 
 class PortalTaskLaunchCoordinator(
     context: Context,
@@ -16,6 +19,7 @@ class PortalTaskLaunchCoordinator(
 
     private val appContext = context.applicationContext
     private val configManager = ConfigManager.getInstance(appContext)
+    private val geminiKeyStore = GeminiKeyStore(appContext)
 
     fun launchPrompt(
         prompt: String,
@@ -24,6 +28,39 @@ class PortalTaskLaunchCoordinator(
         metadata: PortalTaskLaunchMetadata = PortalTaskLaunchMetadata(),
         skipBusyCheck: Boolean = false,
         memoryNamespace: String? = null,
+        onComplete: (Result) -> Unit,
+    ) {
+        val geminiKey = geminiKeyStore.read()
+        if (geminiKey.isNullOrBlank()) {
+            launchPromptDirect(prompt, settings, broadcastTaskStateChanged, metadata, skipBusyCheck, memoryNamespace, onComplete)
+            return
+        }
+
+        // Gemini plans locally first; only the task text/plan is sent to Mobilerun, never the API key.
+        GEMINI_EXECUTOR.execute {
+            try {
+                val plan = GeminiApiClient().createExecutionPlan(geminiKey, prompt)
+                val executionPrompt = """
+                    User's original task:
+                    $prompt
+
+                    Gemini execution brief (inspect the device and verify actions):
+                    $plan
+                """.trimIndent()
+                launchPromptDirect(executionPrompt, settings, broadcastTaskStateChanged, metadata, skipBusyCheck, memoryNamespace, onComplete)
+            } catch (e: Exception) {
+                onComplete(Result.Error("Gemini could not prepare the task: " + (e.message ?: "network or API error") + ". Check the saved Gemini key and connection."))
+            }
+        }
+    }
+
+    private fun launchPromptDirect(
+        prompt: String,
+        settings: PortalTaskSettings,
+        broadcastTaskStateChanged: Boolean,
+        metadata: PortalTaskLaunchMetadata,
+        skipBusyCheck: Boolean,
+        memoryNamespace: String?,
         onComplete: (Result) -> Unit,
     ) {
         val authToken = configManager.reverseConnectionToken.trim()
@@ -84,6 +121,10 @@ class PortalTaskLaunchCoordinator(
     }
 
     companion object {
+        private val GEMINI_EXECUTOR = Executors.newSingleThreadExecutor { runnable ->
+            Thread(runnable, "GeminiTaskPlanner").apply { isDaemon = true }
+        }
+
         fun buildActiveTaskRecord(
             prompt: String,
             settings: PortalTaskSettings,

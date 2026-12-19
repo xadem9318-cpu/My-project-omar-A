@@ -1,5 +1,14 @@
 <resources>
     <string name="app_name">Mobilerun Portal</string>
+    <string name="gemini_settings_title">Gemini API settings</string>
+    <string name="gemini_settings_description">Save your Gemini API key encrypted on this device. This setting does not replace the Mobilerun connection required to run portal tasks.</string>
+    <string name="gemini_api_key_hint">Gemini API key</string>
+    <string name="gemini_save_key">Save key</string>
+    <string name="gemini_remove_key">Remove key</string>
+    <string name="gemini_open_ai_studio">Get API key</string>
+    <string name="gemini_key_saved">Gemini key saved securely on this device.</string>
+    <string name="gemini_key_empty">Enter a Gemini API key first.</string>
+    <string name="gemini_key_save_failed">Could not save the Gemini key securely.</string>
     <string name="accessibility_service_description">Mobilerun Portal identifies and visualizes UI elements on screen. This service helps to detect which elements are visible to the user by examining the layers of the UI, which is useful for UI analysis and automation.</string>
     <string name="keyboard_name">Mobilerun Keyboard</string>
     <string name="keyboard_on">Mobilerun Keyboard</string>

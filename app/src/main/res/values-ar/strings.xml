@@ -701,4 +701,12 @@
     <string name="skydive_error_share_stopped">توقفت مشاركة الشاشة</string>
     <string name="skydive_error_time_limit">توقفت Skydive بعد 30 دقيقة</string>
     <string name="language_name_arabic">العربية</string>
+    <string name="gemini_test_button">اختبار مفتاح API</string>
+    <string name="gemini_test_in_progress">جارٍ اختبار مفتاح Gemini API…</string>
+    <string name="gemini_test_success">نجح الاختبار: المفتاح صالح ويمكنه الحصول على رد من Gemini.</string>
+    <string name="gemini_test_rejected">رفض Gemini المفتاح أو أن الوصول غير مفعّل. تحقق من المفتاح وصلاحيات واجهة API.</string>
+    <string name="gemini_test_quota">تم التعرف على المفتاح، لكن الحصة أو حدّ الطلبات قد وصل إلى الحد المسموح.</string>
+    <string name="gemini_test_failed">فشل اختبار Gemini API.</string>
+    <string name="gemini_test_failed_code">فشل اختبار Gemini API (HTTP %1$d).</string>
+    <string name="gemini_test_network_error">تعذر الاتصال بـ Gemini. تحقق من الإنترنت وحاول مجددًا.</string>
 </resources>

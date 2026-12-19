@@ -75,9 +75,16 @@ class ActionDispatcher(
         }
         return when (val method = normalized) {
             "tap" -> {
-                val x = params.optInt("x", 0)
-                val y = params.optInt("y", 0)
-                apiHandler.performTap(x, y)
+                val selectorText = params.optString("text", "").takeIf { it.isNotBlank() }
+                val selectorDescription = params.optString("contentDescription", "").takeIf { it.isNotBlank() }
+                val selectorResourceId = params.optString("resourceId", "").takeIf { it.isNotBlank() }
+                if (selectorText != null || selectorDescription != null || selectorResourceId != null) {
+                    apiHandler.performSemanticTap(selectorText, selectorDescription, selectorResourceId)
+                } else {
+                    val x = params.optInt("x", 0)
+                    val y = params.optInt("y", 0)
+                    apiHandler.performTap(x, y)
+                }
             }
 
             "swipe" -> {

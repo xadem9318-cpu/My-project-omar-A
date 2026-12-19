@@ -709,4 +709,8 @@
     <string name="gemini_test_failed">فشل اختبار Gemini API.</string>
     <string name="gemini_test_failed_code">فشل اختبار Gemini API (HTTP %1$d).</string>
     <string name="gemini_test_network_error">تعذر الاتصال بـ Gemini. تحقق من الإنترنت وحاول مجددًا.</string>
+    <string name="hybrid_ui_mode_title">الوضع الهجين للشاشة (UI Tree + Vision)</string>
+    <string name="hybrid_ui_mode_description">يفضّل قراءة عناصر الواجهة النصية أولاً، ويطلب صورة للشاشة عند الحاجة فقط. يعتمد التنفيذ الفعلي على دعم محرك المهام.</string>
+    <string name="hybrid_ui_mode_enabled_toast">تم تفعيل الوضع الهجين</string>
+    <string name="hybrid_ui_mode_disabled_toast">تم إيقاف الوضع الهجين</string>
 </resources>

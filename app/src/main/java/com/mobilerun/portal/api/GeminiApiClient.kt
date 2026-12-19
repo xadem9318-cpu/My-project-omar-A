@@ -26,8 +26,7 @@ class GeminiApiClient {
     fun createExecutionPlan(apiKey: String, task: String): String {
         require(apiKey.isNotBlank()) { "Gemini API key is missing" }
         require(task.isNotBlank()) { "Task description is empty" }
-        try {
-            val instruction = """
+        val instruction = """
                 You prepare tasks for an Android UI automation agent.
                 Convert the user's request into a concise, actionable execution brief.
                 Preserve the goal, do not claim actions are completed, and do not invent device state.
@@ -56,8 +55,7 @@ class GeminiApiClient {
                 .mapNotNull { parts?.optJSONObject(it)?.optString("text") }
                 .joinToString("\n").trim()
             if (plan.isBlank()) throw IOException("Gemini returned an empty execution plan")
-            return plan
-        }
+        return plan
     }
 
     fun testKey(apiKey: String): TestResult {

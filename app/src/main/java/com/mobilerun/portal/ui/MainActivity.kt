@@ -60,6 +60,7 @@ import android.content.BroadcastReceiver
 import android.content.IntentFilter
 import com.mobilerun.portal.R
 import com.mobilerun.portal.api.ApiHandler
+import com.mobilerun.portal.security.GeminiKeyStore
 import com.mobilerun.portal.auth.DeviceCodeAuthClient
 import com.mobilerun.portal.update.InstallResult
 import com.mobilerun.portal.update.UpdateCheckResult
@@ -188,6 +189,8 @@ class MainActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener {
         )
 
         setupNetworkInfo()
+
+        binding.btnGeminiHome.setOnClickListener { showGeminiSettingsDialog() }
 
         binding.settingsButton.setOnClickListener {
             val intent = Intent(this, SettingsActivity::class.java)
@@ -345,6 +348,95 @@ class MainActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener {
         deviceSignIn.dismiss()
         super.onDestroy()
         ConfigManager.getInstance(this).removeListener(this)
+    }
+
+
+    private fun showGeminiSettingsDialog() {
+        val store = GeminiKeyStore(this)
+        val input = TextInputEditText(this).apply {
+            hint = getString(R.string.gemini_api_key_hint)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setSingleLine(true)
+            setText(store.read().orEmpty())
+            setSelection(text?.length ?: 0)
+        }
+        val status = TextView(this).apply {
+            textSize = 14f
+            visibility = View.GONE
+            setPadding(0, 8, 0, 0)
+        }
+        val testButton = android.widget.Button(this).apply {
+            text = getString(R.string.gemini_test_button)
+            isAllCaps = false
+        }
+        val horizontal = (resources.displayMetrics.density * 24).toInt()
+        val container = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(horizontal, 8, horizontal, 0)
+            addView(input, android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+            ))
+            addView(testButton, android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (resources.displayMetrics.density * 8).toInt() })
+            addView(status, android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+            ))
+        }
+        testButton.setOnClickListener {
+            val key = input.text?.toString()?.trim().orEmpty()
+            if (key.isBlank()) {
+                status.visibility = View.VISIBLE
+                status.setText(R.string.gemini_key_empty)
+                return@setOnClickListener
+            }
+            testButton.isEnabled = false
+            status.visibility = View.VISIBLE
+            status.setText(R.string.gemini_test_in_progress)
+            Thread {
+                val result = com.mobilerun.portal.api.GeminiApiClient().testKey(key)
+                runOnUiThread {
+                    testButton.isEnabled = true
+                    status.text = when (result) {
+                        com.mobilerun.portal.api.GeminiApiClient.TestResult.Success -> getString(R.string.gemini_test_success)
+                        com.mobilerun.portal.api.GeminiApiClient.TestResult.InvalidKey -> getString(R.string.gemini_test_rejected)
+                        com.mobilerun.portal.api.GeminiApiClient.TestResult.QuotaExceeded -> getString(R.string.gemini_test_quota)
+                        com.mobilerun.portal.api.GeminiApiClient.TestResult.NetworkError -> getString(R.string.gemini_test_network_error)
+                        is com.mobilerun.portal.api.GeminiApiClient.TestResult.HttpError -> getString(R.string.gemini_test_failed_code, result.code)
+                    }
+                }
+            }.start()
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.gemini_settings_title)
+            .setMessage(R.string.gemini_settings_description)
+            .setView(container)
+            .setPositiveButton(R.string.gemini_save_key) { _, _ ->
+                val key = input.text?.toString()?.trim().orEmpty()
+                if (key.isBlank()) {
+                    Toast.makeText(this, R.string.gemini_key_empty, Toast.LENGTH_SHORT).show()
+                } else {
+                    try {
+                        store.save(key)
+                        Toast.makeText(this, R.string.gemini_key_saved, Toast.LENGTH_SHORT).show()
+                    } catch (_: Exception) {
+                        Toast.makeText(this, R.string.gemini_key_save_failed, Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+            .setNeutralButton(R.string.gemini_open_ai_studio) { _, _ ->
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/apikey")))
+                } catch (_: Exception) {
+                    Toast.makeText(this, R.string.could_not_open_browser, Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton(R.string.gemini_remove_key) { _, _ -> store.clear() }
+            .show()
     }
 
     override fun onStart() {

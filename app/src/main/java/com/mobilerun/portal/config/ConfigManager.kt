@@ -55,6 +55,7 @@ class ConfigManager private constructor(private val context: Context) {
         private const val KEY_RECONNECT_AFTER_RESTART_ENABLED = "reconnect_after_restart_enabled"
         private const val KEY_PRODUCTION_MODE = "production_mode"
         private const val KEY_DEV_MODE_ENABLED = "dev_mode_enabled"
+        private const val KEY_HYBRID_UI_MODE_ENABLED = "hybrid_ui_mode_enabled"
         private const val KEY_INSTALL_AUTO_ACCEPT_ENABLED = "install_auto_accept_enabled"
         private const val KEY_KEEP_SCREEN_AWAKE_ENABLED = "keep_screen_awake_enabled"
         private const val KEY_SMS_GATEWAY_ENABLED = "sms_gateway_enabled"
@@ -375,6 +376,13 @@ class ConfigManager private constructor(private val context: Context) {
         set(value) {
             sharedPrefs.edit { putBoolean(KEY_PRODUCTION_MODE, value) }
             listeners.forEach { it.onProductionModeChanged(value) }
+        }
+
+    /** Prefer accessibility UI trees and reserve screenshots for cases where the tree is insufficient. */
+    var hybridUiModeEnabled: Boolean
+        get() = sharedPrefs.getBoolean(KEY_HYBRID_UI_MODE_ENABLED, false)
+        set(value) {
+            sharedPrefs.edit { putBoolean(KEY_HYBRID_UI_MODE_ENABLED, value) }
         }
 
     var devModeEnabled: Boolean

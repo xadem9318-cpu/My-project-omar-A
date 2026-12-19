@@ -26,18 +26,7 @@ class GeminiApiClient {
     fun createExecutionPlan(apiKey: String, task: String): String {
         require(apiKey.isNotBlank()) { "Gemini API key is missing" }
         require(task.isNotBlank()) { "Task description is empty" }
-        var connection: HttpURLConnection? = null
         try {
-            connection = (URL(
-                "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent"
-            ).openConnection() as HttpURLConnection).apply {
-                requestMethod = "POST"
-                connectTimeout = 15_000
-                readTimeout = 45_000
-                doOutput = true
-                setRequestProperty("Content-Type", "application/json; charset=utf-8")
-                setRequestProperty("x-goog-api-key", apiKey.trim())
-            }
             val instruction = """
                 You prepare tasks for an Android UI automation agent.
                 Convert the user's request into a concise, actionable execution brief.
@@ -55,13 +44,10 @@ class GeminiApiClient {
                 ))
                 .put("generationConfig", JSONObject().put("temperature", 0.2).put("maxOutputTokens", 700))
                 .toString()
-            connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-            val code = connection.responseCode
-            val responseText = (if (code in 200..299) connection.inputStream else connection.errorStream)
-                ?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val (code, responseText) = postGenerateContent(apiKey, body, 45_000)
             if (code !in 200..299) {
-                val detail = try { JSONObject(responseText).optJSONObject("error")?.optString("message") } catch (_: Exception) { null }
-                throw IOException("Gemini request failed (HTTP " + code + ")" + (detail?.takeIf { it.isNotBlank() }?.let { ": " + it } ?: ""))
+                val detail = errorMessage(responseText)
+                throw IOException("Gemini request failed (HTTP " + code + ")" + (detail?.let { ": " + it } ?: ""))
             }
             val root = JSONObject(responseText)
             val candidates = root.optJSONArray("candidates")
@@ -71,26 +57,12 @@ class GeminiApiClient {
                 .joinToString("\n").trim()
             if (plan.isBlank()) throw IOException("Gemini returned an empty execution plan")
             return plan
-        } finally {
-            connection?.disconnect()
         }
     }
 
     fun testKey(apiKey: String): TestResult {
         if (apiKey.isBlank()) return TestResult.InvalidKey
-        var connection: HttpURLConnection? = null
         return try {
-            connection = (URL(
-                "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent"
-            ).openConnection() as HttpURLConnection).apply {
-                requestMethod = "POST"
-                connectTimeout = 15_000
-                readTimeout = 20_000
-                doOutput = true
-                setRequestProperty("Content-Type", "application/json; charset=utf-8")
-                setRequestProperty("x-goog-api-key", apiKey.trim())
-            }
-
             val body = JSONObject()
                 .put("contents", org.json.JSONArray().put(
                     JSONObject().put("parts", org.json.JSONArray().put(
@@ -100,12 +72,7 @@ class GeminiApiClient {
                 .put("generationConfig", JSONObject().put("maxOutputTokens", 8))
                 .toString()
 
-            connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-            val code = connection.responseCode
-            val responseText = (if (code in 200..299) connection.inputStream else connection.errorStream)
-                ?.bufferedReader(Charsets.UTF_8)
-                ?.use { it.readText() }
-                .orEmpty()
+            val (code, responseText) = postGenerateContent(apiKey, body, 20_000)
 
             when {
                 code in 200..299 -> {
@@ -122,8 +89,57 @@ class GeminiApiClient {
             }
         } catch (_: Exception) {
             TestResult.NetworkError
-        } finally {
-            connection?.disconnect()
         }
+    }
+
+    private fun postGenerateContent(apiKey: String, body: String, readTimeoutMs: Int): Pair<Int, String> {
+        var attempt = 0
+        while (true) {
+            var connection: HttpURLConnection? = null
+            try {
+                connection = (URL(
+                    "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent"
+                ).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 15_000
+                    readTimeout = readTimeoutMs
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                    setRequestProperty("x-goog-api-key", apiKey.trim())
+                }
+                connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+                val code = connection.responseCode
+                val responseText = (if (code in 200..299) connection.inputStream else connection.errorStream)
+                    ?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+
+                if (code in RETRYABLE_HTTP_CODES && attempt < MAX_RETRIES) {
+                    attempt++
+                    connection.disconnect()
+                    connection = null
+                    Thread.sleep(RETRY_BASE_DELAY_MS * attempt)
+                    continue
+                }
+                return code to responseText
+            } catch (e: IOException) {
+                if (attempt >= MAX_RETRIES) throw e
+                attempt++
+                Thread.sleep(RETRY_BASE_DELAY_MS * attempt)
+            } finally {
+                connection?.disconnect()
+            }
+        }
+    }
+
+    private fun errorMessage(responseText: String): String? = try {
+        JSONObject(responseText).optJSONObject("error")?.optString("message")
+            ?.takeIf { it.isNotBlank() && it != "null" }
+    } catch (_: Exception) {
+        null
+    }
+
+    companion object {
+        private const val MAX_RETRIES = 2
+        private const val RETRY_BASE_DELAY_MS = 700L
+        private val RETRYABLE_HTTP_CODES = setOf(500, 502, 503, 504)
     }
 }

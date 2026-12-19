@@ -79,7 +79,17 @@ class ActionDispatcher(
                 val selectorDescription = params.optString("contentDescription", "").takeIf { it.isNotBlank() }
                 val selectorResourceId = params.optString("resourceId", "").takeIf { it.isNotBlank() }
                 if (selectorText != null || selectorDescription != null || selectorResourceId != null) {
-                    apiHandler.performSemanticTap(selectorText, selectorDescription, selectorResourceId)
+                    val semanticResult = apiHandler.performSemanticTap(selectorText, selectorDescription, selectorResourceId)
+                    if (semanticResult is ApiResponse.Error &&
+                        apiHandler.isHybridUiModeEnabled() &&
+                        params.has("x") && params.has("y")
+                    ) {
+                        // Hybrid fallback: only use coordinates when a semantic target
+                        // could not be resolved and the caller supplied a visual target.
+                        apiHandler.performTap(params.optInt("x", 0), params.optInt("y", 0))
+                    } else {
+                        semanticResult
+                    }
                 } else {
                     val x = params.optInt("x", 0)
                     val y = params.optInt("y", 0)

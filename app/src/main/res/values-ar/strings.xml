@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">بوابة موبيل رن</string>
+    <string name="gemini_settings_title">إعدادات Gemini API</string>
+    <string name="gemini_settings_description">احفظ مفتاح Gemini مشفرًا على هذا الجهاز. هذا الإعداد لا يستبدل اتصال موبيل رن المطلوب لتشغيل مهام البوابة.</string>
+    <string name="gemini_api_key_hint">مفتاح Gemini API</string>
+    <string name="gemini_save_key">حفظ المفتاح</string>
+    <string name="gemini_remove_key">حذف المفتاح</string>
+    <string name="gemini_open_ai_studio">الحصول على مفتاح API</string>
+    <string name="gemini_key_saved">تم حفظ مفتاح Gemini بأمان على هذا الجهاز.</string>
+    <string name="gemini_key_empty">أدخل مفتاح Gemini API أولًا.</string>
+    <string name="gemini_key_save_failed">تعذر حفظ مفتاح Gemini بشكل آمن.</string>
     <string name="accessibility_service_description">تتعرف بوابة موبيل رن على عناصر واجهة المستخدم الظاهرة على الشاشة وتعرضها لتحليل الواجهة وأتمتة التفاعل معها.</string>
     <string name="keyboard_name">لوحة مفاتيح موبيل رن</string>
     <string name="keyboard_on">لوحة مفاتيح موبيل رن</string>

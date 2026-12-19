@@ -274,20 +274,18 @@ class SettingsActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener
                 val result = com.mobilerun.portal.api.GeminiApiClient().testKey(key)
                 runOnUiThread {
                     testButton.isEnabled = true
-                    status.setText(
-                        when (result) {
-                            com.mobilerun.portal.api.GeminiApiClient.TestResult.Success ->
-                                R.string.gemini_test_success
-                            com.mobilerun.portal.api.GeminiApiClient.TestResult.InvalidKey ->
-                                R.string.gemini_test_rejected
-                            com.mobilerun.portal.api.GeminiApiClient.TestResult.QuotaExceeded ->
-                                R.string.gemini_test_quota
-                            com.mobilerun.portal.api.GeminiApiClient.TestResult.NetworkError ->
-                                R.string.gemini_test_network_error
-                            is com.mobilerun.portal.api.GeminiApiClient.TestResult.HttpError ->
-                                getString(R.string.gemini_test_failed_code, result.code)
-                        }
-                    )
+                    status.text = when (result) {
+                        com.mobilerun.portal.api.GeminiApiClient.TestResult.Success ->
+                            getString(R.string.gemini_test_success)
+                        com.mobilerun.portal.api.GeminiApiClient.TestResult.InvalidKey ->
+                            getString(R.string.gemini_test_rejected)
+                        com.mobilerun.portal.api.GeminiApiClient.TestResult.QuotaExceeded ->
+                            getString(R.string.gemini_test_quota)
+                        com.mobilerun.portal.api.GeminiApiClient.TestResult.NetworkError ->
+                            getString(R.string.gemini_test_network_error)
+                        is com.mobilerun.portal.api.GeminiApiClient.TestResult.HttpError ->
+                            getString(R.string.gemini_test_failed_code, result.code)
+                    }
                 }
             }.start()
         }

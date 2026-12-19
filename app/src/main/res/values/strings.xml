@@ -728,4 +728,12 @@
     <string name="gemini_configure_button">Configure Gemini API</string>
     <string name="language_name_arabic">Arabic</string>
     <string name="language_arabic" translatable="false">العربية</string>
+    <string name="gemini_test_button">Test API key</string>
+    <string name="gemini_test_in_progress">Testing Gemini API key…</string>
+    <string name="gemini_test_success">Success: Gemini API key is valid and can generate a response.</string>
+    <string name="gemini_test_rejected">Gemini rejected this key or access is not enabled. Check the key and its API permissions.</string>
+    <string name="gemini_test_quota">The key was recognized, but the API quota or rate limit was reached.</string>
+    <string name="gemini_test_failed">Gemini API test failed.</string>
+    <string name="gemini_test_failed_code">Gemini API test failed (HTTP %1$d).</string>
+    <string name="gemini_test_network_error">Could not reach Gemini. Check your internet connection and try again.</string>
 </resources>

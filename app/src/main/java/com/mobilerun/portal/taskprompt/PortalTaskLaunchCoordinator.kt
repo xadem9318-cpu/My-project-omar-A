@@ -40,12 +40,24 @@ class PortalTaskLaunchCoordinator(
         GEMINI_EXECUTOR.execute {
             try {
                 val plan = GeminiApiClient().createExecutionPlan(geminiKey, prompt)
+                val hybridGuidance = if (configManager.hybridUiModeEnabled) {
+                    """
+                    HYBRID UI MODE IS ENABLED:
+                    - Inspect the accessibility/UI tree and visible text, labels, content descriptions, and clickable nodes first.
+                    - Prefer semantic accessibility actions over coordinates when possible.
+                    - Request/use a screenshot or vision only if the UI tree is missing, ambiguous, stale, or the screen is a visual canvas/game/custom-rendered interface.
+                    - After each meaningful action, inspect the UI tree again and verify the resulting state.
+                    - Do not claim screenshot avoidance or success unless confirmed by available tool results.
+                    """.trimIndent()
+                } else ""
                 val executionPrompt = """
                     User's original task:
                     $prompt
 
                     Gemini execution brief (inspect the device and verify actions):
                     $plan
+
+                    $hybridGuidance
                 """.trimIndent()
                 launchPromptDirect(executionPrompt, settings, broadcastTaskStateChanged, metadata, skipBusyCheck, memoryNamespace, onComplete)
             } catch (e: Exception) {

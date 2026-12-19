@@ -39,7 +39,8 @@ class PortalTaskLaunchCoordinator(
 
                 HYBRID UI MODE IS ENABLED:
                 - Inspect the accessibility/UI tree and visible text, labels, content descriptions, and clickable nodes first.
-                - Prefer semantic accessibility actions over coordinates when possible.
+                - For taps, prefer the semantic selector fields text, contentDescription, or resourceId; include x and y only as a visual fallback target when available.
+                    - If the semantic selector cannot be matched, the device action layer may use the supplied x/y coordinates only while hybrid mode is enabled.
                 - Request/use a screenshot or vision only if the UI tree is missing, ambiguous, stale, or the screen is a visual canvas/game/custom-rendered interface.
                 - After each meaningful action, inspect the UI tree again and verify the resulting state.
                 """.trimIndent()
@@ -56,7 +57,8 @@ class PortalTaskLaunchCoordinator(
                     """
                     HYBRID UI MODE IS ENABLED:
                     - Inspect the accessibility/UI tree and visible text, labels, content descriptions, and clickable nodes first.
-                    - Prefer semantic accessibility actions over coordinates when possible.
+                    - For taps, prefer the semantic selector fields text, contentDescription, or resourceId; include x and y only as a visual fallback target when available.
+                    - If the semantic selector cannot be matched, the device action layer may use the supplied x/y coordinates only while hybrid mode is enabled.
                     - Request/use a screenshot or vision only if the UI tree is missing, ambiguous, stale, or the screen is a visual canvas/game/custom-rendered interface.
                     - After each meaningful action, inspect the UI tree again and verify the resulting state.
                     - Do not claim screenshot avoidance or success unless confirmed by available tool results.
@@ -83,7 +85,8 @@ class PortalTaskLaunchCoordinator(
 
                     HYBRID UI MODE IS ENABLED:
                     - Inspect the accessibility/UI tree and visible text, labels, content descriptions, and clickable nodes first.
-                    - Prefer semantic accessibility actions over coordinates when possible.
+                    - For taps, prefer the semantic selector fields text, contentDescription, or resourceId; include x and y only as a visual fallback target when available.
+                    - If the semantic selector cannot be matched, the device action layer may use the supplied x/y coordinates only while hybrid mode is enabled.
                     - Request/use a screenshot or vision only if the UI tree is missing, ambiguous, stale, or the screen is a visual canvas/game/custom-rendered interface.
                     - After each meaningful action, inspect the UI tree again and verify the resulting state.
                     """.trimIndent()

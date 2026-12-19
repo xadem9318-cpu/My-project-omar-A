@@ -698,6 +698,8 @@ class ApiHandler(
     }
 
     // New Gesture Actions
+    fun isHybridUiModeEnabled(): Boolean = ConfigManager.getInstance(context).hybridUiModeEnabled
+
     fun performSemanticTap(text: String?, contentDescription: String?, resourceId: String?): ApiResponse {
         val service = MobilerunAccessibilityService.getInstance()
             ?: return ApiResponse.Error(ACCESSIBILITY_SERVICE_NOT_AVAILABLE)

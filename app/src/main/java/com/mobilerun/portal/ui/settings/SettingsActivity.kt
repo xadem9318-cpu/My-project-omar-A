@@ -22,6 +22,8 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import com.mobilerun.portal.auth.DeviceCodeAuthClient
 import com.mobilerun.portal.R
+import com.mobilerun.portal.security.GeminiKeyStore
+import com.google.android.material.textfield.TextInputEditText
 import com.mobilerun.portal.location.AndroidLocationSource
 import com.mobilerun.portal.api.ApiHandler
 import com.mobilerun.portal.api.ApiResponse
@@ -176,6 +178,7 @@ class SettingsActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener
         configManager = ConfigManager.getInstance(this)
 
         setupToolbar()
+        setupGeminiSettings()
         setupCreditsSection()
         setupDevMode()
         setupServerSettings()
@@ -192,6 +195,11 @@ class SettingsActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener
     }
 
     private fun setupToolbar() {
+        binding.topAppBar.menu.add(0, GEMINI_MENU_ID, 0, R.string.gemini_settings_title)
+            .setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_NEVER)
+        binding.topAppBar.setOnMenuItemClickListener { item ->
+            if (item.itemId == GEMINI_MENU_ID) { showGeminiSettingsDialog(); true } else false
+        }
         binding.topAppBar.setNavigationOnClickListener {
             finish()
         }
@@ -206,6 +214,61 @@ class SettingsActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener
         refreshCurrentVersion()
         consumePendingUpdateInstallResult()
         syncUpdateButtonForActiveInstall()
+    }
+
+
+    private fun setupGeminiSettings() {
+        // The key is encrypted locally with an AES key held by Android Keystore.
+    }
+
+    private fun showGeminiSettingsDialog() {
+        val store = GeminiKeyStore(this)
+        val input = TextInputEditText(this).apply {
+            hint = getString(R.string.gemini_api_key_hint)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setSingleLine(true)
+            setText(store.read().orEmpty())
+            setSelection(text?.length ?: 0)
+        }
+        val container = android.widget.FrameLayout(this).apply {
+            val horizontal = (resources.displayMetrics.density * 24).toInt()
+            setPadding(horizontal, 8, horizontal, 0)
+            addView(input, android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT
+            ))
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.gemini_settings_title)
+            .setMessage(R.string.gemini_settings_description)
+            .setView(container)
+            .setPositiveButton(R.string.gemini_save_key) { _, _ ->
+                val key = input.text?.toString()?.trim().orEmpty()
+                if (key.isBlank()) {
+                    android.widget.Toast.makeText(this, R.string.gemini_key_empty, android.widget.Toast.LENGTH_SHORT).show()
+                } else {
+                    try {
+                        store.save(key)
+                        android.widget.Toast.makeText(this, R.string.gemini_key_saved, android.widget.Toast.LENGTH_SHORT).show()
+                    } catch (_: Exception) {
+                        android.widget.Toast.makeText(this, R.string.gemini_key_save_failed, android.widget.Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+            .setNeutralButton(R.string.gemini_open_ai_studio) { _, _ ->
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/apikey")))
+                } catch (_: Exception) {
+                    android.widget.Toast.makeText(this, R.string.could_not_open_browser, android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton(R.string.gemini_remove_key) { _, _ -> store.clear() }
+            .show()
+    }
+
+    companion object {
+        private const val GEMINI_MENU_ID = 87031
     }
 
     private fun setupCreditsSection() {

@@ -269,10 +269,6 @@ class SettingsActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener
             .show()
     }
 
-    companion object {
-        private const val GEMINI_MENU_ID = 87031
-    }
-
     private fun setupCreditsSection() {
         binding.btnRefreshCreditsSettings.setOnClickListener {
             refreshCreditsBalance(force = true)
@@ -1468,6 +1464,7 @@ class SettingsActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener
     }
 
     companion object {
+        private const val GEMINI_MENU_ID = 87031
         private const val MIN_PORT = 1024
         private const val MAX_PORT = 65535
         private val SMS_CLOUD_REQUIRED_PERMISSIONS = listOf(

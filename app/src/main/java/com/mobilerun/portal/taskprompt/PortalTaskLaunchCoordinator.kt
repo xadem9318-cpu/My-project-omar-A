@@ -32,7 +32,19 @@ class PortalTaskLaunchCoordinator(
     ) {
         val geminiKey = geminiKeyStore.read()
         if (geminiKey.isNullOrBlank()) {
-            launchPromptDirect(prompt, settings, broadcastTaskStateChanged, metadata, skipBusyCheck, memoryNamespace, onComplete)
+            val effectivePrompt = if (configManager.hybridUiModeEnabled) {
+                """
+                User's original task:
+                $prompt
+
+                HYBRID UI MODE IS ENABLED:
+                - Inspect the accessibility/UI tree and visible text, labels, content descriptions, and clickable nodes first.
+                - Prefer semantic accessibility actions over coordinates when possible.
+                - Request/use a screenshot or vision only if the UI tree is missing, ambiguous, stale, or the screen is a visual canvas/game/custom-rendered interface.
+                - After each meaningful action, inspect the UI tree again and verify the resulting state.
+                """.trimIndent()
+            } else prompt
+            launchPromptDirect(effectivePrompt, settings, broadcastTaskStateChanged, metadata, skipBusyCheck, memoryNamespace, onComplete)
             return
         }
 

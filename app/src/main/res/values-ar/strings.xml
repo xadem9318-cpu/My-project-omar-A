@@ -700,4 +700,5 @@
     <string name="skydive_error_connection">انقطع الاتصال بـ ChatGPT</string>
     <string name="skydive_error_share_stopped">توقفت مشاركة الشاشة</string>
     <string name="skydive_error_time_limit">توقفت Skydive بعد 30 دقيقة</string>
+    <string name="language_name_arabic">العربية</string>
 </resources>

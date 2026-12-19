@@ -1,6 +1,5 @@
 package com.mobilerun.portal.api
 
-import android.content.Context
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -9,8 +8,7 @@ import java.net.URL
  * Minimal Gemini REST client. Uses the user's own API key and never logs or persists it.
  * This connection currently validates access and text generation; task execution is wired separately.
  */
-class GeminiApiClient(context: Context) {
-    private val appContext = context.applicationContext
+class GeminiApiClient {
 
     sealed class TestResult {
         data object Success : TestResult()

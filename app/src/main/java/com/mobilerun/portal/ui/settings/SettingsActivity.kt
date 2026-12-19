@@ -179,6 +179,7 @@ class SettingsActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener
 
         setupToolbar()
         setupGeminiSettings()
+        setupHybridUiMode()
         setupCreditsSection()
         setupDevMode()
         setupServerSettings()
@@ -216,6 +217,18 @@ class SettingsActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener
         syncUpdateButtonForActiveInstall()
     }
 
+
+    private fun setupHybridUiMode() {
+        binding.switchHybridUiMode.isChecked = configManager.hybridUiModeEnabled
+        binding.switchHybridUiMode.setOnCheckedChangeListener { _, enabled ->
+            configManager.hybridUiModeEnabled = enabled
+            android.widget.Toast.makeText(
+                this,
+                if (enabled) R.string.hybrid_ui_mode_enabled_toast else R.string.hybrid_ui_mode_disabled_toast,
+                android.widget.Toast.LENGTH_SHORT,
+            ).show()
+        }
+    }
 
     private fun setupGeminiSettings() {
         findViewById<android.view.View>(R.id.btnGeminiSettings).setOnClickListener {

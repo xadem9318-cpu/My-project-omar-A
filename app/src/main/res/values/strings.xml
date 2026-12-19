@@ -736,4 +736,8 @@
     <string name="gemini_test_failed">Gemini API test failed.</string>
     <string name="gemini_test_failed_code">Gemini API test failed (HTTP %1$d).</string>
     <string name="gemini_test_network_error">Could not reach Gemini. Check your internet connection and try again.</string>
+    <string name="hybrid_ui_mode_title">Hybrid UI mode (UI Tree + Vision)</string>
+    <string name="hybrid_ui_mode_description">Prefer reading accessible UI elements first and request a screenshot only when needed. Actual behavior depends on task-engine support.</string>
+    <string name="hybrid_ui_mode_enabled_toast">Hybrid UI mode enabled</string>
+    <string name="hybrid_ui_mode_disabled_toast">Hybrid UI mode disabled</string>
 </resources>

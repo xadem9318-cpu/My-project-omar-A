@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">بوابة موبيل رن</string>
+    <string name="settings_content_description">الإعدادات</string>
+    <string name="accessibility_service_not_enabled">خدمة إمكانية الوصول غير مفعّلة</string>
+    <string name="enable_now">فعّل الآن</string>
+    <string name="accessibility_service">خدمة إمكانية الوصول</string>
+    <string name="notification_access_not_granted">لم يتم منح صلاحية الوصول إلى الإشعارات</string>
+    <string name="enable">تفعيل</string>
+    <string name="notification_listener">مستمع الإشعارات</string>
+    <string name="controls_header">عناصر التحكم</string>
+    <string name="overlay_label">الطبقة العائمة</string>
+    <string name="overlay_offset_label">إزاحة الطبقة العائمة</string>
+    <string name="reset_button">إعادة ضبط</string>
+    <string name="connection_details_header">تفاصيل الاتصال</string>
+</resources>

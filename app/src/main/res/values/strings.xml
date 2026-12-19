@@ -725,4 +725,5 @@
     <string name="skydive_error_connection">Lost the connection to ChatGPT</string>
     <string name="skydive_error_share_stopped">Screen sharing stopped</string>
     <string name="skydive_error_time_limit">Skydive stopped after 30 minutes</string>
+    <string name="gemini_configure_button">Configure Gemini API</string>
 </resources>

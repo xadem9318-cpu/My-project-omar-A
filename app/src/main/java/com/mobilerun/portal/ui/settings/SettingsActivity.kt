@@ -271,7 +271,7 @@ class SettingsActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener
             status.visibility = View.VISIBLE
             status.setText(R.string.gemini_test_in_progress)
             Thread {
-                val result = com.mobilerun.portal.api.GeminiApiClient(this).testKey(key)
+                val result = com.mobilerun.portal.api.GeminiApiClient().testKey(key)
                 runOnUiThread {
                     testButton.isEnabled = true
                     status.setText(

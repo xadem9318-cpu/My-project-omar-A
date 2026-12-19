@@ -233,14 +233,87 @@ class SettingsActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener
             setText(store.read().orEmpty())
             setSelection(text?.length ?: 0)
         }
-        val container = android.widget.FrameLayout(this).apply {
-            val horizontal = (resources.displayMetrics.density * 24).toInt()
+        val status = TextView(this).apply {
+            textSize = 14f
+            visibility = View.GONE
+            setPadding(0, 8, 0, 0)
+        }
+        val testButton = android.widget.Button(this).apply {
+            text = getString(R.string.gemini_test_button)
+            isAllCaps = false
+        }
+        val horizontal = (resources.displayMetrics.density * 24).toInt()
+        val container = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
             setPadding(horizontal, 8, horizontal, 0)
-            addView(input, android.widget.FrameLayout.LayoutParams(
-                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
-                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT
+            addView(input, android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+            ))
+            addView(testButton, android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (resources.displayMetrics.density * 8).toInt() })
+            addView(status, android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
             ))
         }
+
+        testButton.setOnClickListener {
+            val key = input.text?.toString()?.trim().orEmpty()
+            if (key.isBlank()) {
+                status.visibility = View.VISIBLE
+                status.setText(R.string.gemini_key_empty)
+                return@setOnClickListener
+            }
+            testButton.isEnabled = false
+            status.visibility = View.VISIBLE
+            status.setText(R.string.gemini_test_in_progress)
+            Thread {
+                var httpCode = -1
+                var failure: String? = null
+                var connection: java.net.HttpURLConnection? = null
+                try {
+                    connection = (java.net.URL(
+                        "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+                    ).openConnection() as java.net.HttpURLConnection).apply {
+                        requestMethod = "POST"
+                        connectTimeout = 15000
+                        readTimeout = 15000
+                        doOutput = true
+                        setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                        setRequestProperty("x-goog-api-key", key)
+                    }
+                    val body = """{"contents":[{"parts":[{"text":"Reply with OK."}]}],"generationConfig":{"maxOutputTokens":8}}"""
+                    connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+                    httpCode = connection.responseCode
+                    if (httpCode != 200) {
+                        val errorStream = connection.errorStream
+                        failure = errorStream?.bufferedReader()?.use { it.readText() }
+                    }
+                } catch (_: Exception) {
+                    failure = "network"
+                } finally {
+                    connection?.disconnect()
+                }
+                runOnUiThread {
+                    testButton.isEnabled = true
+                    status.setText(when {
+                        failure == "network" -> R.string.gemini_test_network_error
+                        httpCode == 200 -> R.string.gemini_test_success
+                        httpCode == 400 || httpCode == 401 || httpCode == 403 -> R.string.gemini_test_rejected
+                        httpCode == 429 -> R.string.gemini_test_quota
+                        else -> R.string.gemini_test_failed
+                    })
+                    if (httpCode > 0 && httpCode != 200 && httpCode != 400 && httpCode != 401 &&
+                        httpCode != 403 && httpCode != 429 && failure != "network") {
+                        status.text = getString(R.string.gemini_test_failed_code, httpCode)
+                    }
+                }
+            }.start()
+        }
+
         AlertDialog.Builder(this)
             .setTitle(R.string.gemini_settings_title)
             .setMessage(R.string.gemini_settings_description)

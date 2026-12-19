@@ -41,7 +41,7 @@ class GeminiApiClient {
                 .put("contents", JSONArray().put(
                     JSONObject().put("parts", JSONArray().put(JSONObject().put("text", instruction)))
                 ))
-                .put("generationConfig", JSONObject().put("temperature", 0.2).put("maxOutputTokens", 700))
+                .put("generationConfig", JSONObject().put("maxOutputTokens", 700))
                 .toString()
             val (code, responseText) = postGenerateContent(apiKey, body, 45_000)
             if (code !in 200..299) {

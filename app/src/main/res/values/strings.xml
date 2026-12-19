@@ -1,5 +1,14 @@
 <resources>
     <string name="app_name">Mobilerun Portal</string>
+    <string name="gemini_settings_title">Gemini API settings</string>
+    <string name="gemini_settings_description">Save your Gemini API key encrypted on this device. This setting does not replace the Mobilerun connection required to run portal tasks.</string>
+    <string name="gemini_api_key_hint">Gemini API key</string>
+    <string name="gemini_save_key">Save key</string>
+    <string name="gemini_remove_key">Remove key</string>
+    <string name="gemini_open_ai_studio">Get API key</string>
+    <string name="gemini_key_saved">Gemini key saved securely on this device.</string>
+    <string name="gemini_key_empty">Enter a Gemini API key first.</string>
+    <string name="gemini_key_save_failed">Could not save the Gemini key securely.</string>
     <string name="accessibility_service_description">Mobilerun Portal identifies and visualizes UI elements on screen. This service helps to detect which elements are visible to the user by examining the layers of the UI, which is useful for UI analysis and automation.</string>
     <string name="keyboard_name">Mobilerun Keyboard</string>
     <string name="keyboard_on">Mobilerun Keyboard</string>
@@ -716,4 +725,19 @@
     <string name="skydive_error_connection">Lost the connection to ChatGPT</string>
     <string name="skydive_error_share_stopped">Screen sharing stopped</string>
     <string name="skydive_error_time_limit">Skydive stopped after 30 minutes</string>
+    <string name="gemini_configure_button">Configure Gemini API</string>
+    <string name="language_name_arabic">Arabic</string>
+    <string name="language_arabic" translatable="false">العربية</string>
+    <string name="gemini_test_button">Test API key</string>
+    <string name="gemini_test_in_progress">Testing Gemini API key…</string>
+    <string name="gemini_test_success">Success: Gemini API key is valid and can generate a response.</string>
+    <string name="gemini_test_rejected">Gemini rejected this key or access is not enabled. Check the key and its API permissions.</string>
+    <string name="gemini_test_quota">The key was recognized, but the API quota or rate limit was reached.</string>
+    <string name="gemini_test_failed">Gemini API test failed.</string>
+    <string name="gemini_test_failed_code">Gemini API test failed (HTTP %1$d).</string>
+    <string name="gemini_test_network_error">Could not reach Gemini. Check your internet connection and try again.</string>
+    <string name="hybrid_ui_mode_title">Hybrid UI mode (UI Tree + Vision)</string>
+    <string name="hybrid_ui_mode_description">Prefer reading accessible UI elements first and request a screenshot only when needed. Actual behavior depends on task-engine support.</string>
+    <string name="hybrid_ui_mode_enabled_toast">Hybrid UI mode enabled</string>
+    <string name="hybrid_ui_mode_disabled_toast">Hybrid UI mode disabled</string>
 </resources>

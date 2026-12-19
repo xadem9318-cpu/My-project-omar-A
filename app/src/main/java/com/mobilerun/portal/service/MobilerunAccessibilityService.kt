@@ -678,6 +678,68 @@ class MobilerunAccessibilityService : AccessibilityService(), ConfigManager.Conf
 
     fun isAutoOffsetEnabled(): Boolean = configManager.autoOffsetEnabled
 
+    /**
+     * Performs a semantic click using the live accessibility tree.
+     * Returns false when no unambiguous matching node is available; callers may
+     * then choose a visual/coordinate action explicitly.
+     */
+    fun performSemanticTap(
+        text: String? = null,
+        contentDescription: String? = null,
+        resourceId: String? = null,
+    ): Boolean {
+        if (text.isNullOrBlank() && contentDescription.isNullOrBlank() && resourceId.isNullOrBlank()) {
+            return false
+        }
+        val root = rootInActiveWindow ?: return false
+        return try {
+            findSemanticNode(root, text, contentDescription, resourceId)?.let { target ->
+                try {
+                    target.isEnabled && target.isVisibleToUser &&
+                        target.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                } finally {
+                    target.recycle()
+                }
+            } ?: false
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Semantic tap failed while reading accessibility tree: ${e.message}")
+            false
+        } finally {
+            root.recycle()
+        }
+    }
+
+    private fun findSemanticNode(
+        node: AccessibilityNodeInfo,
+        text: String?,
+        contentDescription: String?,
+        resourceId: String?,
+    ): AccessibilityNodeInfo? {
+        val wantedText = text?.trim()?.takeIf { it.isNotEmpty() }
+        val wantedDescription = contentDescription?.trim()?.takeIf { it.isNotEmpty() }
+        val wantedResourceId = resourceId?.trim()?.takeIf { it.isNotEmpty() }
+        val matches = (wantedText == null ||
+            node.text?.toString()?.equals(wantedText, ignoreCase = true) == true ||
+            node.text?.toString()?.contains(wantedText, ignoreCase = true) == true) &&
+            (wantedDescription == null ||
+            node.contentDescription?.toString()?.equals(wantedDescription, ignoreCase = true) == true ||
+            node.contentDescription?.toString()?.contains(wantedDescription, ignoreCase = true) == true) &&
+            (wantedResourceId == null || node.viewIdResourceName == wantedResourceId)
+        if (matches && node.isClickable && node.isEnabled && node.isVisibleToUser) {
+            return AccessibilityNodeInfo.obtain(node)
+        }
+        for (index in 0 until node.childCount) {
+            val child = try { node.getChild(index) } catch (_: RuntimeException) { null } ?: continue
+            val found = try {
+                findSemanticNode(child, text, contentDescription, resourceId)
+            } finally {
+                child.recycle()
+            }
+            if (found != null) return found
+        }
+        return null
+    }
+
     fun getVisibleElements(): MutableList<ElementNode> {
         return getVisibleElementsInternal()
     }

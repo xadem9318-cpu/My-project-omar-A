@@ -22,6 +22,8 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import com.mobilerun.portal.auth.DeviceCodeAuthClient
 import com.mobilerun.portal.R
+import com.mobilerun.portal.security.GeminiKeyStore
+import com.google.android.material.textfield.TextInputEditText
 import com.mobilerun.portal.location.AndroidLocationSource
 import com.mobilerun.portal.api.ApiHandler
 import com.mobilerun.portal.api.ApiResponse
@@ -176,6 +178,8 @@ class SettingsActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener
         configManager = ConfigManager.getInstance(this)
 
         setupToolbar()
+        setupGeminiSettings()
+        setupHybridUiMode()
         setupCreditsSection()
         setupDevMode()
         setupServerSettings()
@@ -192,6 +196,11 @@ class SettingsActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener
     }
 
     private fun setupToolbar() {
+        binding.topAppBar.menu.add(0, GEMINI_MENU_ID, 0, R.string.gemini_settings_title)
+            .setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_NEVER)
+        binding.topAppBar.setOnMenuItemClickListener { item ->
+            if (item.itemId == GEMINI_MENU_ID) { showGeminiSettingsDialog(); true } else false
+        }
         binding.topAppBar.setNavigationOnClickListener {
             finish()
         }
@@ -206,6 +215,120 @@ class SettingsActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener
         refreshCurrentVersion()
         consumePendingUpdateInstallResult()
         syncUpdateButtonForActiveInstall()
+    }
+
+
+    private fun setupHybridUiMode() {
+        binding.switchHybridUiMode.isChecked = configManager.hybridUiModeEnabled
+        binding.switchHybridUiMode.setOnCheckedChangeListener { _, enabled ->
+            configManager.hybridUiModeEnabled = enabled
+            android.widget.Toast.makeText(
+                this,
+                if (enabled) R.string.hybrid_ui_mode_enabled_toast else R.string.hybrid_ui_mode_disabled_toast,
+                android.widget.Toast.LENGTH_SHORT,
+            ).show()
+        }
+    }
+
+    private fun setupGeminiSettings() {
+        findViewById<android.view.View>(R.id.btnGeminiSettings).setOnClickListener {
+            showGeminiSettingsDialog()
+        }
+    }
+
+    private fun showGeminiSettingsDialog() {
+        val store = GeminiKeyStore(this)
+        val input = TextInputEditText(this).apply {
+            hint = getString(R.string.gemini_api_key_hint)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setSingleLine(true)
+            setText(store.read().orEmpty())
+            setSelection(text?.length ?: 0)
+        }
+        val status = TextView(this).apply {
+            textSize = 14f
+            visibility = View.GONE
+            setPadding(0, 8, 0, 0)
+        }
+        val testButton = android.widget.Button(this).apply {
+            text = getString(R.string.gemini_test_button)
+            isAllCaps = false
+        }
+        val horizontal = (resources.displayMetrics.density * 24).toInt()
+        val container = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(horizontal, 8, horizontal, 0)
+            addView(input, android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+            ))
+            addView(testButton, android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (resources.displayMetrics.density * 8).toInt() })
+            addView(status, android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+            ))
+        }
+
+        testButton.setOnClickListener {
+            val key = input.text?.toString()?.trim().orEmpty()
+            if (key.isBlank()) {
+                status.visibility = View.VISIBLE
+                status.setText(R.string.gemini_key_empty)
+                return@setOnClickListener
+            }
+            testButton.isEnabled = false
+            status.visibility = View.VISIBLE
+            status.setText(R.string.gemini_test_in_progress)
+            Thread {
+                val result = com.mobilerun.portal.api.GeminiApiClient().testKey(key)
+                runOnUiThread {
+                    testButton.isEnabled = true
+                    status.text = when (result) {
+                        com.mobilerun.portal.api.GeminiApiClient.TestResult.Success ->
+                            getString(R.string.gemini_test_success)
+                        com.mobilerun.portal.api.GeminiApiClient.TestResult.InvalidKey ->
+                            getString(R.string.gemini_test_rejected)
+                        com.mobilerun.portal.api.GeminiApiClient.TestResult.QuotaExceeded ->
+                            getString(R.string.gemini_test_quota)
+                        com.mobilerun.portal.api.GeminiApiClient.TestResult.NetworkError ->
+                            getString(R.string.gemini_test_network_error)
+                        is com.mobilerun.portal.api.GeminiApiClient.TestResult.HttpError ->
+                            getString(R.string.gemini_test_failed_code, result.code)
+                    }
+                }
+            }.start()
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle(R.string.gemini_settings_title)
+            .setMessage(R.string.gemini_settings_description)
+            .setView(container)
+            .setPositiveButton(R.string.gemini_save_key) { _, _ ->
+                val key = input.text?.toString()?.trim().orEmpty()
+                if (key.isBlank()) {
+                    android.widget.Toast.makeText(this, R.string.gemini_key_empty, android.widget.Toast.LENGTH_SHORT).show()
+                } else {
+                    try {
+                        store.save(key)
+                        android.widget.Toast.makeText(this, R.string.gemini_key_saved, android.widget.Toast.LENGTH_SHORT).show()
+                    } catch (_: Exception) {
+                        android.widget.Toast.makeText(this, R.string.gemini_key_save_failed, android.widget.Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+            .setNeutralButton(R.string.gemini_open_ai_studio) { _, _ ->
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/apikey")))
+                } catch (_: Exception) {
+                    android.widget.Toast.makeText(this, R.string.could_not_open_browser, android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton(R.string.gemini_remove_key) { _, _ -> store.clear() }
+            .show()
     }
 
     private fun setupCreditsSection() {
@@ -1403,6 +1526,7 @@ class SettingsActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener
     }
 
     companion object {
+        private const val GEMINI_MENU_ID = 87031
         private const val MIN_PORT = 1024
         private const val MAX_PORT = 65535
         private val SMS_CLOUD_REQUIRED_PERMISSIONS = listOf(

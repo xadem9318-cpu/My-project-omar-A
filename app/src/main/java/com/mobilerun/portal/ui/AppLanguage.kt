@@ -13,6 +13,7 @@ object AppLanguage {
     val OPTIONS = listOf(
         Option("en", R.string.language_english, R.string.language_name_english),
         Option("ko", R.string.language_korean, R.string.language_name_korean),
+        Option("ar", R.string.language_arabic, R.string.language_name_arabic),
     )
 
     fun current(): Option {

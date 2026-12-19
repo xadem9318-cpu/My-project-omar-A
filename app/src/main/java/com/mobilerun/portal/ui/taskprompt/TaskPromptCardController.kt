@@ -6,6 +6,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
+import androidx.appcompat.app.AlertDialog
 import com.mobilerun.portal.R
 import com.mobilerun.portal.databinding.ViewTaskPromptCardBinding
 import com.mobilerun.portal.taskprompt.PortalModelOption
@@ -72,7 +73,21 @@ class TaskPromptCardController(
 
         binding.taskPromptSubmitButton.setOnClickListener {
             val draft = buildDraft() ?: return@setOnClickListener
-            onSubmit(draft)
+            val sensitiveAction = detectSensitiveAction(draft.prompt)
+            if (sensitiveAction != null) {
+                AlertDialog.Builder(context)
+                    .setTitle("تأكيد إجراء حساس")
+                    .setMessage(
+                        "الطلب يتضمن إجراءً قد يرسل معلومات أو يحذف بيانات أو يغيّر إعدادًا حساسًا.\\n\\n" +
+                            "الإجراء المحتمل: $sensitiveAction\\n\\nهل تريد بدء المهمة؟"
+                    )
+                    .setPositiveButton("تأكيد") { _, _ -> onSubmit(draft) }
+                    .setNegativeButton("إلغاء", null)
+                    .setCancelable(true)
+                    .show()
+            } else {
+                onSubmit(draft)
+            }
         }
 
         updateSubmitButtonState()
@@ -214,6 +229,22 @@ class TaskPromptCardController(
         binding.taskPromptHistoryButton.alpha = if (isHistoryEnabled) 1f else 0.5f
         val retryButton = binding.taskPromptRetryModelsButton
         retryButton.isEnabled = retryButton.visibility == View.VISIBLE && !isModelsLoading && isFormEnabled
+    }
+
+    /**
+     * Pre-flight guard for task requests that explicitly describe a sensitive action.
+     * This is a task-start confirmation, not a live interception of a remote agent's
+     * later UI clicks; live action-level pausing requires support from the execution engine.
+     */
+    private fun detectSensitiveAction(prompt: String): String? {
+        val normalized = prompt.lowercase(java.util.Locale.ROOT)
+        val patterns = listOf(
+            "إرسال رسالة" to Regex("\\b(send|sending|message|sms|whatsapp)\\b|إرسال|ابعث|ابعت|أرسل"),
+            "حذف بيانات" to Regex("\\b(delete|remove|erase|clear data)\\b|حذف|امسح|احذف"),
+            "شراء أو دفع" to Regex("\\b(buy|purchase|pay|payment|checkout|order)\\b|شراء|ادفع|دفع|اشتر"),
+            "تغيير إعداد حساس" to Regex("\\b(change|modify|disable|enable)\\b.*\\b(setting|security|password|permission|account)\\b|تغيير الإعداد|غيّر الإعداد|كلمة المرور|الأذونات"),
+        )
+        return patterns.firstOrNull { (_, pattern) -> pattern.containsMatchIn(normalized) }?.first
     }
 
     private fun buildDraft(): PortalTaskDraft? {

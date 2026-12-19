@@ -698,6 +698,18 @@ class ApiHandler(
     }
 
     // New Gesture Actions
+    fun isHybridUiModeEnabled(): Boolean = ConfigManager.getInstance(context).hybridUiModeEnabled
+
+    fun performSemanticTap(text: String?, contentDescription: String?, resourceId: String?): ApiResponse {
+        val service = MobilerunAccessibilityService.getInstance()
+            ?: return ApiResponse.Error(ACCESSIBILITY_SERVICE_NOT_AVAILABLE)
+        return if (service.performSemanticTap(text, contentDescription, resourceId)) {
+            ApiResponse.Success("Semantic tap performed")
+        } else {
+            ApiResponse.Error("No clickable accessibility node matched the requested selector")
+        }
+    }
+
     fun performTap(x: Int, y: Int): ApiResponse {
         return if (GestureController.tap(x, y)) {
             ApiResponse.Success("Tap performed at ($x, $y)")

@@ -271,45 +271,23 @@ class SettingsActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener
             status.visibility = View.VISIBLE
             status.setText(R.string.gemini_test_in_progress)
             Thread {
-                var httpCode = -1
-                var failure: String? = null
-                var connection: java.net.HttpURLConnection? = null
-                try {
-                    connection = (java.net.URL(
-                        "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
-                    ).openConnection() as java.net.HttpURLConnection).apply {
-                        requestMethod = "POST"
-                        connectTimeout = 15000
-                        readTimeout = 15000
-                        doOutput = true
-                        setRequestProperty("Content-Type", "application/json; charset=utf-8")
-                        setRequestProperty("x-goog-api-key", key)
-                    }
-                    val body = """{"contents":[{"parts":[{"text":"Reply with OK."}]}],"generationConfig":{"maxOutputTokens":8}}"""
-                    connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-                    httpCode = connection.responseCode
-                    if (httpCode != 200) {
-                        val errorStream = connection.errorStream
-                        failure = errorStream?.bufferedReader()?.use { it.readText() }
-                    }
-                } catch (_: Exception) {
-                    failure = "network"
-                } finally {
-                    connection?.disconnect()
-                }
+                val result = com.mobilerun.portal.api.GeminiApiClient(this).testKey(key)
                 runOnUiThread {
                     testButton.isEnabled = true
-                    status.setText(when {
-                        failure == "network" -> R.string.gemini_test_network_error
-                        httpCode == 200 -> R.string.gemini_test_success
-                        httpCode == 400 || httpCode == 401 || httpCode == 403 -> R.string.gemini_test_rejected
-                        httpCode == 429 -> R.string.gemini_test_quota
-                        else -> R.string.gemini_test_failed
-                    })
-                    if (httpCode > 0 && httpCode != 200 && httpCode != 400 && httpCode != 401 &&
-                        httpCode != 403 && httpCode != 429 && failure != "network") {
-                        status.text = getString(R.string.gemini_test_failed_code, httpCode)
-                    }
+                    status.setText(
+                        when (result) {
+                            com.mobilerun.portal.api.GeminiApiClient.TestResult.Success ->
+                                R.string.gemini_test_success
+                            com.mobilerun.portal.api.GeminiApiClient.TestResult.InvalidKey ->
+                                R.string.gemini_test_rejected
+                            com.mobilerun.portal.api.GeminiApiClient.TestResult.QuotaExceeded ->
+                                R.string.gemini_test_quota
+                            com.mobilerun.portal.api.GeminiApiClient.TestResult.NetworkError ->
+                                R.string.gemini_test_network_error
+                            is com.mobilerun.portal.api.GeminiApiClient.TestResult.HttpError ->
+                                getString(R.string.gemini_test_failed_code, result.code)
+                        }
+                    )
                 }
             }.start()
         }

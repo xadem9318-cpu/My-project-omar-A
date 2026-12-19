@@ -73,7 +73,30 @@ class PortalTaskLaunchCoordinator(
                 """.trimIndent()
                 launchPromptDirect(executionPrompt, settings, broadcastTaskStateChanged, metadata, skipBusyCheck, memoryNamespace, onComplete)
             } catch (e: Exception) {
-                onComplete(Result.Error("Gemini could not prepare the task: " + (e.message ?: "network or API error") + ". Check the saved Gemini key and connection."))
+                // Gemini is an optional planning enhancement. If planning fails (network,
+                // invalid key, quota, or API error), still submit the user's original task
+                // to the existing Mobilerun executor instead of blocking task execution.
+                val fallbackPrompt = if (configManager.hybridUiModeEnabled) {
+                    """
+                    User's original task:
+                    $prompt
+
+                    HYBRID UI MODE IS ENABLED:
+                    - Inspect the accessibility/UI tree and visible text, labels, content descriptions, and clickable nodes first.
+                    - Prefer semantic accessibility actions over coordinates when possible.
+                    - Request/use a screenshot or vision only if the UI tree is missing, ambiguous, stale, or the screen is a visual canvas/game/custom-rendered interface.
+                    - After each meaningful action, inspect the UI tree again and verify the resulting state.
+                    """.trimIndent()
+                } else prompt
+                launchPromptDirect(
+                    fallbackPrompt,
+                    settings,
+                    broadcastTaskStateChanged,
+                    metadata,
+                    skipBusyCheck,
+                    memoryNamespace,
+                    onComplete,
+                )
             }
         }
     }

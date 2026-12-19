@@ -218,7 +218,9 @@ class SettingsActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener
 
 
     private fun setupGeminiSettings() {
-        // The key is encrypted locally with an AES key held by Android Keystore.
+        findViewById<android.view.View>(R.id.btnGeminiSettings).setOnClickListener {
+            showGeminiSettingsDialog()
+        }
     }
 
     private fun showGeminiSettingsDialog() {
